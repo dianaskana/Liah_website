@@ -76,6 +76,10 @@ details.rules summary{font-weight:700;padding:12px 0;cursor:pointer}
 .chip{min-height:44px;padding:8px 14px;border-radius:99px;border:2px solid var(--line);background:var(--bg);font-weight:700;font-size:15px}
 .chip.on{background:var(--pink);border-color:var(--pink);color:#fff}
 .chip small{font-weight:500;opacity:.8}
+.chip.done{background:light-dark(#e3f6eb,#173826);border-color:var(--ok);color:var(--ok)}
+.chip.done.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.reset{width:100%;min-height:48px;margin-top:12px;border-radius:14px;border:2px dashed var(--line);background:none;font-weight:700;font-size:15px;color:var(--mute)}
+.reset.arm{border-color:var(--bad);color:var(--bad);border-style:solid}
 .go{width:100%;min-height:58px;border:0;border-radius:16px;background:var(--red);color:#fff;font-weight:800;font-size:19px;box-shadow:0 5px 0 #5a0f1b}
 .go:active{transform:translateY(3px);box-shadow:0 2px 0 #5a0f1b}
 .vmeta{display:flex;justify-content:space-between;gap:10px;margin-top:12px;font-size:14px;color:var(--mute)}
@@ -92,14 +96,15 @@ details.rules summary{font-weight:700;padding:12px 0;cursor:pointer}
   <section id="vmenu">
     <div class="vhero">
       <h2>התאמת מילים</h2>
-      <p>מופיעה מילה באנגלית: בחרו את הפירוש הנכון מתוך 4. המילה מוקראת באנגלית אחרי כל תשובה.</p>
+      <p>כל המילים למבחן מחולקות לקבוצות של 10. בחרו קבוצה: מופיעה מילה באנגלית, בוחרים את הפירוש הנכון מתוך 4, והמילה מוקראת באנגלית. קבוצה שסיימתם נצבעת בירוק.</p>
       <div class="chips" id="units"></div>
       <button class="go" id="vgo" type="button">התחילו לשחק</button>
       <div class="vmeta"><span id="vcount"></span><span class="best" data-best="voc">—</span></div>
+      <button class="reset" id="reset" type="button">🔄 להתחיל את כל הקבוצות מחדש</button>
       <label class="sound"><input type="checkbox" id="snd" checked> הקראה באנגלית</label>
     </div>
     <details class="wlist">
-      <summary>📖 רשימת המילים למבחן (לחצו על 🔊 לשמיעה)</summary>
+      <summary>📖 המילים בקבוצה שנבחרה (לחצו על 🔊 לשמיעה)</summary>
       <div class="wl" id="wl"></div>
     </details>
   </section>
@@ -226,6 +231,7 @@ details.rules summary{font-weight:700;padding:12px 0;cursor:pointer}
     <div class="score" id="score"></div>
     <p class="msg" id="msg"></p>
     <div class="miss" id="miss"></div>
+    <button class="btn2 main" id="nextG" type="button" style="display:none;width:100%;margin-bottom:10px"></button>
     <div class="btns">
       <button class="btn2 main" id="again" type="button">עוד סבב</button>
       <button class="btn2" id="home" type="button">תפריט</button>
@@ -236,68 +242,90 @@ details.rules summary{font-weight:700;padding:12px 0;cursor:pointer}
 
 <script>
 {
-// [question, correct, wrong1, wrong2, explanation, type]  type: g=gap, n=negative, q=question, a=short answer, t=translation
-const PS=[
-["She ___ tennis on Sundays. (play)","plays","play","plaies","she → מוסיפים s. play מסתיים בתנועה + y, לכן רק s.","g"],
-["He ___ TV every evening. (watch)","watches","watchs","watch","סיום ב-ch → מוסיפים es.","g"],
-["My brother ___ English. (study)","studies","studys","study","עיצור + y → מורידים y ומוסיפים ies.","g"],
-["The baby ___ at night. (cry)","cries","crys","cry","עיצור + y → ies.","g"],
-["She ___ to school by bus. (go)","goes","gos","go","סיום ב-o → es.","g"],
-["Tom ___ bikes. (fix)","fixes","fixs","fix","סיום ב-x → es.","g"],
-["The bird ___ high. (fly)","flies","flys","fly","עיצור + y → ies.","g"],
-["I ___ the dishes. (wash)","wash","washes","washs","עם I לא מוסיפים s.","g"],
-["We ___ pizza. (like)","like","likes","liking","עם we לא מוסיפים s.","g"],
-["My mom ___ math. (teach)","teaches","teachs","teach","סיום ב-ch → es.","g"],
-["Dan ___ his homework every day. (do)","does","dos","do","do מסתיים ב-o → does.","g"],
-["The cat ___ a lot. (sleep)","sleeps","sleepes","sleep","she/he/it → s רגיל.","g"],
-["She ___ like milk.","doesn't","don't","isn't","שלילה עם he/she/it → doesn't + פועל.","n"],
-["They ___ live in Haifa.","don't","doesn't","aren't","שלילה עם they → don't + פועל.","n"],
-["He doesn't ___ football.","play","plays","playing","אחרי doesn't הפועל בצורת בסיס, בלי s.","n"],
-["___ you speak Hebrew?","Do","Does","Are","שאלה עם you → Do.","q"],
-["___ your sister work in a bank?","Does","Do","Is","your sister = she → Does.","q"],
-["Does he ___ fast?","run","runs","running","אחרי Does הפועל בלי s.","q"],
-["Do they like music? Yes, they ___.","do","does","like","תשובה קצרה: Yes, they do.","a"],
-["Does Dana have a dog? No, she ___.","doesn't","don't","isn't","תשובה קצרה: No, she doesn't.","a"],
-["היא שותה מים כל בוקר.","She drinks water every morning.","She drink water every morning.","She is drink water every morning.","she → drinks.","t"],
-["אנחנו לא אוכלים בשר.","We don't eat meat.","We doesn't eat meat.","We not eat meat.","we → don't + eat.","t"],
-["האם הוא קורא ספרים?","Does he read books?","Does he reads books?","Do he read books?","Does + he + פועל בלי s.","t"],
-["הילדים משחקים בפארק.","The children play in the park.","The children plays in the park.","The children playes in the park.","children = they → בלי s.","t"]];
-const BE=[
-["I ___ a student.","am","is","are","I → am.","g"],
-["She ___ my teacher.","is","am","are","she → is.","g"],
-["They ___ in the park.","are","is","am","they → are.","g"],
-["We ___ good friends.","are","is","am","we → are.","g"],
-["It ___ cold today.","is","are","am","it → is.","g"],
-["You ___ late!","are","is","am","you → are.","g"],
-["My parents ___ at home.","are","is","am","my parents = they → are.","g"],
-["The book ___ on the table.","is","are","am","the book = it → is.","g"],
-["Noa and I ___ in class 7.","are","is","am","Noa and I = we → are.","g"],
-["He ___ happy today. (not)","isn't","aren't","am not","שלילה: he isn't.","n"],
-["I ___ tired. (not)","am not","isn't","aren't","שלילה: I am not (I'm not).","n"],
-["The dogs ___ big. (not)","aren't","isn't","am not","the dogs = they → aren't.","n"],
-["___ you ready?","Are","Is","Am","שאלה: הפועל עובר להתחלה – Are you…?","q"],
-["___ she your sister?","Is","Are","Am","Is she…?","q"],
-["___ I right?","Am","Is","Are","Am I…?","q"],
-["Is he a doctor? Yes, he ___.","is","are","does","Yes, he is.","a"],
-["Are they from Israel? No, they ___.","aren't","isn't","don't","No, they aren't.","a"],
-["Are you hungry? Yes, I ___.","am","are","is","Yes, I am.","a"],
-["אני בן 13.","I am 13.","I is 13.","I have 13.","באנגלית גיל מביעים עם be: I am 13.","t"],
-["הם לא בבית הספר.","They aren't at school.","They isn't at school.","They don't at school.","they → aren't.","t"],
-["האם החתול שחור?","Is the cat black?","Are the cat black?","The cat is black?","שאלה: Is + the cat + …?","t"],
-["אנחנו שמחים.","We are happy.","We is happy.","We happy.","we → are, ואי אפשר לוותר על הפועל.","t"]];
+// ---- Sentence generators: every round builds new sentences ----
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+// subjects: [English, Hebrew, lower-case form, 3rd person singular?, Hebrew form 0=m.sg 1=f.sg 2=pl, short-answer pronoun, be]
+const SUBJ=[["I","אני","I",false,0,"you","am"],["You","אתה","you",false,0,"I","are"],["We","אנחנו","we",false,2,"we","are"],["They","הם","they",false,2,"they","are"],["He","הוא","he",true,0,"he","is"],["She","היא","she",true,1,"she","is"],["Dan","דן","Dan",true,0,"he","is"],["Noa","נועה","Noa",true,1,"she","is"],["My mom","אמא שלי","my mom",true,1,"she","is"],["My brother","אח שלי","my brother",true,0,"he","is"],["The children","הילדים","the children",false,2,"they","are"],["My friends","החברים שלי","my friends",false,2,"they","are"],["Tom and Lia","תום וליה","Tom and Lia",false,2,"they","are"],["The teacher","המורה","the teacher",true,1,"she","is"]];
+// verbs: [base, object, Hebrew m.sg/f.sg/pl, Hebrew object, can take a time phrase]
+const VERBS=[["play","football",["משחק","משחקת","משחקים"],"כדורגל",1],["watch","TV",["צופה","צופה","צופים"],"בטלוויזיה",1],["study","English",["לומד","לומדת","לומדים"],"אנגלית",1],["go","to school",["הולך","הולכת","הולכים"],"לבית הספר",1],["fix","bikes",["מתקן","מתקנת","מתקנים"],"אופניים",1],["wash","the dishes",["שוטף","שוטפת","שוטפים"],"את הכלים",1],["teach","math",["מלמד","מלמדת","מלמדים"],"מתמטיקה",1],["do","homework",["מכין","מכינה","מכינים"],"שיעורי בית",1],["eat","pizza",["אוכל","אוכלת","אוכלים"],"פיצה",1],["drink","milk",["שותה","שותה","שותים"],"חלב",1],["read","books",["קורא","קוראת","קוראים"],"ספרים",1],["like","music",["אוהב","אוהבת","אוהבים"],"מוזיקה",0],["live","in Haifa",["גר","גרה","גרים"],"בחיפה",0],["speak","Hebrew",["מדבר","מדברת","מדברים"],"עברית",0],["work","in a bank",["עובד","עובדת","עובדים"],"בבנק",0],["carry","a big bag",["סוחב","סוחבת","סוחבים"],"תיק גדול",1],["brush","the dog",["מבריש","מברישה","מברישים"],"את הכלב",1],["buy","bread",["קונה","קונה","קונים"],"לחם",1],["fly","kites",["מעיף","מעיפה","מעיפים"],"עפיפונים",1],["mix","colors",["מערבב","מערבבת","מערבבים"],"צבעים",1],["swim","in the sea",["שוחה","שוחה","שוחים"],"בים",1],["feed","the cat",["מאכיל","מאכילה","מאכילים"],"את החתול",1],["travel","by bus",["נוסע","נוסעת","נוסעים"],"באוטובוס",1],["enjoy","movies",["נהנה","נהנית","נהנים"],"מסרטים",0],["serve","dinner",["מגיש","מגישה","מגישים"],"ארוחת ערב",1],["prefer","tea",["מעדיף","מעדיפה","מעדיפים"],"תה",0],["help","at home",["עוזר","עוזרת","עוזרים"],"בבית",1]];
+const TIMES=["every day","on Sundays","in the morning","after school","every evening","at the weekend"];
+function vtype(v){if(v==="do"||v==="go")return"dg";if(/(s|sh|ch|x|z|o)$/.test(v))return"es";if(/[^aeiou]y$/.test(v))return"ies";if(/[aeiou]y$/.test(v))return"vy";return"s"}
+function s3(v){const t=vtype(v);return t==="dg"||t==="es"?v+"es":t==="ies"?v.slice(0,-1)+"ies":v+"s"}
+function badS(v){const t=vtype(v);return t==="dg"||t==="es"||t==="ies"?v+"s":t==="vy"?v.slice(0,-1)+"ies":v+"es"}
+function ing(v){return v==="swim"?"swimming":/[^e]e$/.test(v)?v.slice(0,-1)+"ing":v+"ing"}
+const RULE={dg:"do / go → does / goes",es:"סיום ב-s, sh, ch, x, o → מוסיפים es",ies:"עיצור + y → מורידים y ומוסיפים ies",vy:"תנועה + y → מוסיפים רק s",s:"רוב הפעלים → מוסיפים s"};
+const who=s=>/^(I|You|We|They|He|She)$/.test(s[0])?s[0]:`${s[0]} = ${s[3]?s[5]:"they"}`;
+const opts3=(c,a,b)=>shuffle([c,a,b]).map(v=>({v,l:v}));
+function genPS(){
+  const S=pick(SUBJ),V=pick(VERBS),[base,obj,hv,ho,tm]=V,f=s3(base),th=S[3];
+  const verb=th?f:base,aux=th?"does":"do",Aux=cap(aux),neg=aux+"n't";
+  const heS=S[1],heV=hv[S[4]],k=pick(S[0]==="I"?["g","g","n","n2","t"]:["g","g","n","n2","q","q2","a","t","t"]);
+  if(k==="g"){
+    const t=tm?" "+pick(TIMES):"";
+    const w=th?[base,badS(base)]:[f,ing(base)];
+    return {k,q:`${S[0]} ___ ${obj}${t}. (${base})`,opts:opts3(verb,...w),ans:verb,why:th?`${who(S)} → ${RULE[vtype(base)]}: ${f}`:`${who(S)} → בלי s: ${base}`};
+  }
+  if(k==="n")return {k,q:`${S[0]} ___ ${base} ${obj}.`,opts:opts3(neg,th?"don't":"doesn't",S[6]+(S[6]==="am"?" not":"n't")),ans:neg,why:`שלילה: ${who(S)} → ${neg} + פועל`};
+  if(k==="n2")return {k,q:`${S[0]} ${neg} ___ ${obj}.`,opts:opts3(base,f,ing(base)),ans:base,why:`אחרי ${neg} הפועל בצורת בסיס, בלי s: ${base}`};
+  if(k==="q")return {k,q:`___ ${S[2]} ${base} ${obj}?`,opts:opts3(Aux,th?"Do":"Does",cap(S[6])),ans:Aux,why:`שאלה: ${who(S)} → ${Aux}`};
+  if(k==="q2")return {k,q:`${Aux} ${S[2]} ___ ${obj}?`,opts:opts3(base,f,ing(base)),ans:base,why:`אחרי ${Aux} הפועל בלי s: ${base}`};
+  if(k==="a"){
+    const yes=Math.random()<.5,p=S[5],pt=p==="he"||p==="she",a2=pt?"does":"do",ans=yes?a2:a2+"n't";
+    const other=yes?(pt?"do":"does"):(pt?"don't":"doesn't");
+    const be=p==="I"?"am":pt?"is":"are",bad=yes?be:(be==="am"?"am not":be+"n't");
+    return {k,q:`${Aux} ${S[2]} ${base} ${obj}? ${yes?"Yes":"No"}, ${p} ___.`,opts:opts3(ans,other,bad),ans,why:`תשובה קצרה: ${yes?"Yes":"No"}, ${p} ${ans}.`};
+  }
+  const mode=S[0]==="I"?pick(["s","n"]):pick(["s","n","q"]);
+  if(mode==="s"){const c=`${S[0]} ${verb} ${obj}.`;return {k,q:`${heS} ${heV} ${ho}.`,opts:opts3(c,`${S[0]} ${th?base:f} ${obj}.`,`${S[0]} ${S[6]} ${base} ${obj}.`),ans:c,why:th?`${who(S)} → ${f}`:`${who(S)} → ${base}, בלי s`}}
+  if(mode==="n"){const c=`${S[0]} ${neg} ${base} ${obj}.`;return {k,q:`${heS} לא ${heV} ${ho}.`,opts:opts3(c,`${S[0]} ${th?"don't":"doesn't"} ${base} ${obj}.`,th?`${S[0]} ${neg} ${f} ${obj}.`:`${S[0]} not ${base} ${obj}.`),ans:c,why:`${who(S)} → ${neg} + ${base}`}}
+  const c=`${Aux} ${S[2]} ${base} ${obj}?`;
+  return {k,q:`האם ${heS} ${heV} ${ho}?`,opts:opts3(c,`${th?"Do":"Does"} ${S[2]} ${base} ${obj}?`,`${Aux} ${S[2]} ${f} ${obj}?`),ans:c,why:`${Aux} + ${S[2]} + ${base}`};
+}
+// Verb to Be: people get people-words, things get thing-words. Hebrew m.sg/f.sg/pl
+const PCOMP=[["happy",["שמח","שמחה","שמחים"]],["tired",["עייף","עייפה","עייפים"]],["hungry",["רעב","רעבה","רעבים"]],["at home",["בבית","בבית","בבית"]],["at school",["בבית הספר","בבית הספר","בבית הספר"]],["in the park",["בפארק","בפארק","בפארק"]],["late",["מאחר","מאחרת","מאחרים"]],["ready",["מוכן","מוכנה","מוכנים"]],["busy",["עסוק","עסוקה","עסוקים"]],["careful",["זהיר","זהירה","זהירים"]],["in class 7",["בכיתה ז׳","בכיתה ז׳","בכיתה ז׳"]],["from Israel",["מישראל","מישראל","מישראל"]]];
+const THINGS=[["The book","הספר","the book",0,"it","is"],["The bag","התיק","the bag",0,"it","is"],["The car","המכונית","the car",1,"it","is"],["The river","הנהר","the river",0,"it","is"],["The dogs","הכלבים","the dogs",2,"they","are"],["The flowers","הפרחים","the flowers",2,"they","are"],["The bridges","הגשרים","the bridges",2,"they","are"]];
+const TCOMP=[["big",["גדול","גדולה","גדולים"]],["small",["קטן","קטנה","קטנים"]],["new",["חדש","חדשה","חדשים"]],["old",["ישן","ישנה","ישנים"]],["beautiful",["יפה","יפה","יפים"]]];
+const BEFORMS=["am","is","are"],BENEG={am:"am not",is:"isn't",are:"aren't"};
+function genBE(){
+  const thing=Math.random()<.3;let S,C,heS,g,pron,be;
+  if(thing){const T=pick(THINGS);S=[T[0],T[1],T[2]];g=T[3];pron=T[4];be=T[5];C=pick(TCOMP)}
+  else{const P=pick(SUBJ);S=P;g=P[4];pron=P[5];be=P[6];C=pick(PCOMP)}
+  heS=S[1];const heC=C[1][g],comp=C[0],nb=BENEG[be],Be=cap(be);
+  const whoB=/^(I|You|We|They|He|She)$/.test(S[0])?S[0]:`${S[0]} = ${pron==="I"?"you":pron}`;
+  const k=pick(["g","g","n","q","a","t","t"]);
+  if(k==="g")return {k,q:`${S[0]} ___ ${comp}.`,opts:BEFORMS.map(v=>({v,l:v})),ans:be,why:`${whoB} → ${be}`,three:true};
+  if(k==="n")return {k,q:`${S[0]} ___ ${comp}. (not)`,opts:opts3(nb,...Object.values(BENEG).filter(x=>x!==nb)),ans:nb,why:`שלילה: ${whoB} → ${nb}`};
+  if(k==="q")return {k,q:`___ ${S[2]} ${comp}?`,opts:["Am","Is","Are"].map(v=>({v,l:v})),ans:Be,why:`שאלה: הפועל עובר להתחלה – ${Be} ${S[2]}…?`,three:true};
+  if(k==="a"&&S[0]!=="I"){
+    const yes=Math.random()<.5,ab=pron==="I"?"am":pron==="he"||pron==="she"||pron==="it"?"is":"are",ans=yes?ab:BENEG[ab];
+    const pool=yes?BEFORMS.filter(x=>x!==ab):Object.values(BENEG).filter(x=>x!==ans);
+    return {k,q:`${Be} ${S[2]} ${comp}? ${yes?"Yes":"No"}, ${pron} ___.`,opts:opts3(ans,...pool),ans,why:`תשובה קצרה: ${yes?"Yes":"No"}, ${pron} ${ans}.`};
+  }
+  const wrong=BEFORMS.filter(x=>x!==be),mode=pick(["s","n","q"]);
+  if(mode==="s"){const c=`${S[0]} ${be} ${comp}.`;return {k:"t",q:`${heS} ${heC}.`,opts:opts3(c,`${S[0]} ${pick(wrong)} ${comp}.`,`${S[0]} ${comp}.`),ans:c,why:`${whoB} → ${be}, ואי אפשר לוותר על הפועל`}}
+  if(mode==="n"){const c=`${S[0]} ${nb} ${comp}.`,w=wrong.map(x=>BENEG[x]);return {k:"t",q:`${heS} לא ${heC}.`,opts:opts3(c,`${S[0]} ${pick(w)} ${comp}.`,`${S[0]} ${be==="am"?"don't":be==="is"?"doesn't":"don't"} ${comp}.`),ans:c,why:`${whoB} → ${nb}`}}
+  const c=`${Be} ${S[2]} ${comp}?`;
+  return {k:"t",q:`האם ${heS} ${heC}?`,opts:opts3(c,`${cap(pick(wrong))} ${S[2]} ${comp}?`,`${S[0]} ${be} ${comp}?`),ans:c,why:`שאלה: ${Be} + ${S[2]} + …?`};
+}
+function round(gen,n){const out=[],seen=new Set();let guard=0;while(out.length<n&&guard++<500){const x=gen();if(!seen.has(x.q)){seen.add(x.q);out.push(x)}}return out}
 // [word, type N/V/A, hebrew, sentence]
 const POS=[["teacher","N","מורה","My teacher is nice."],["school","N","בית ספר","I go to school."],["book","N","ספר","This book is great."],["dog","N","כלב","The dog runs fast."],["house","N","בית","Our house is big."],["apple","N","תפוח","She eats an apple."],["friend","N","חבר","He is my best friend."],["water","N","מים","I drink water."],["family","N","משפחה","My family is big."],["city","N","עיר","Haifa is a city."],["computer","N","מחשב","The computer is new."],["ball","N","כדור","Kick the ball!"],
 ["run","V","לרוץ","I run every morning."],["eat","V","לאכול","We eat lunch at one."],["swim","V","לשחות","Fish swim in the sea."],["write","V","לכתוב","Please write your name."],["read","V","לקרוא","She reads a book."],["play","V","לשחק","They play football."],["sing","V","לשיר","Birds sing in the morning."],["jump","V","לקפוץ","The cat can jump high."],["study","V","ללמוד","He studies English."],["drink","V","לשתות","Drink some water."],["open","V","לפתוח","Open the door, please."],["sleep","V","לישון","Babies sleep a lot."],
 ["happy","A","שמח","She is very happy."],["big","A","גדול","That is a big dog."],["beautiful","A","יפה","What a beautiful day!"],["cold","A","קר","The water is cold."],["tall","A","גבוה","My brother is tall."],["fast","A","מהיר","It is a fast car."],["red","A","אדום","I have a red bag."],["small","A","קטן","The mouse is small."],["funny","A","מצחיק","He is a funny boy."],["new","A","חדש","I have new shoes."],["hungry","A","רעב","I am hungry."],["old","A","ישן / זקן","This is an old house."]];
+POS.push(["bridge","N","גשר","We walk across the bridge."],["river","N","נהר","The river is wide."],["journey","N","מסע","It was a long journey."],["village","N","כפר","My grandma lives in a village."],["mountain","N","הר","The mountain is high."],["danger","N","סכנה","Stop! Danger!"],["meal","N","ארוחה","Breakfast is my favorite meal."],["bowl","N","קערה","Put the soup in a bowl."],["guide","N","מדריך","Our guide speaks English."],["salt","N","מלח","Pass the salt, please."],["careful","A","זהיר","Be careful!"],["wide","A","רחב","This road is wide."],["dangerous","A","מסוכן","The sea is dangerous today."],["unusual","A","יוצא דופן","What an unusual bird!"],["possible","A","אפשרי","Is it possible?"],["typical","A","טיפוסי","This is a typical meal."],["lovely","A","נעים, נחמד","What a lovely day!"],["amazing","A","מדהים","The view is amazing."],["imagine","V","לדמיין","Imagine a big castle."],["fix","V","לתקן","Dad can fix the car."],["continue","V","להמשיך","Please continue reading."],["prefer","V","להעדיף","I prefer tea."],["receive","V","לקבל","I receive a lot of emails."],["feed","V","להאכיל","We feed the cat every day."],["serve","V","להגיש","They serve lunch at one."],["follow","V","ללכת בעקבות","Follow me, please."],["join","V","להצטרף","Join our team!"]);
 // Exam vocabulary: [english, hebrew] grouped by book page
 const VOC={"12":[["across","מעבר"],["bridge","גשר"],["careful","זהיר"],["directly","ישירות"],["journey","מסע"],["next to","ליד"],["possible","אפשרי"],["realize","לקלוט, להבין"],["river","נהר"],["activity","פעילות"],["anybody","מישהו, כל אחד"],["choice","בחירה, ברירה"],["danger","סכנה"],["fix","לתקן"],["imagine","לדמיין"],["unusual","יוצא דופן"],["wide","רחב"],["any","כלשהו, כל"],["continue","להמשיך"],["dangerous","מסוכן"],["depend on","להסתמך על"],["mountain","הר"],["prefer","להעדיף"],["usual","רגיל"],["village","כפר"]],
 "19":[["brush","מברשת; להבריש, לצחצח"],["color","צבע; לצבוע"],["comb","מסרק; לסרק"],["drive","נסיעה ברכב; לנהוג"],["help","עזרה; לעזור"],["love","אהבה; לאהוב"],["pay","משכורת; לשלם"],["point","נקודה, חוד; להצביע"],["sleep","שינה; לישון"],["travel","נסיעה; לנסוע"],["work","עבודה; לעבוד"]],
 "20":[["bowl","קערה"],["history","היסטוריה"],["lemon","לימון"],["oil","שמן"],["pepper","פלפל"],["receive","לקבל"],["salt","מלח"],["typical","טיפוסי"],["world","עולם"],["amaze","להדהים"],["amazing","מדהים"],["fall in love","להתאהב"],["feed","להאכיל"],["follow","ללכת בעקבות"],["open","לפתוח"],["serve","להגיש"],["shake hands","ללחוץ ידיים"],["welcome","לקבל בברכה"],["according to","לפי, על פי"],["certain","בטוח"],["guide","מדריך"],["job","עבודה"],["lovely","נעים, נחמד"],["main","עיקרי"],["meal","ארוחה"],["nation","אומה"],["warm","חם (בהתנהגות)"]],
 "25":[["English","אנגלית"],["foreign (language)","שפה זרה"],["geography","גיאוגרפיה"],["math","מתמטיקה"],["physics","פיזיקה"],["science","מדעים"]],
 "28":[["around here","כאן בסביבה"],["club","מועדון"],["I'd love to","אשמח ל־"],["join","להצטרף"],["list","רשימה"],["Nice to meet you.","נעים להכיר"],["variety","מגוון"],["What about …?","מה לגבי …?"],["writing","כתיבה"],["band","להקה"],["fill in","למלא"],["form","טופס"],["interested (in)","מעוניין (ב־)"],["office","משרד"],["team","קבוצה"],["theater","תיאטרון"],["would you like …?","האם תרצה …?"]]};
-const UNITS=["all","12","19","20","25","28"];
-let unit="all";
-const pool=u=>u==="all"?Object.values(VOC).flat():VOC[u];
+const WORDS=["12","20","19","25","28"].flatMap(k=>VOC[k]);
+const GROUPS=[];for(let i=0;i<WORDS.length;i+=10)GROUPS.push(WORDS.slice(i,i+10));
+let unit=0;
+function getDone(){try{return JSON.parse(localStorage.getItem("darca-groups-done")||"{}")}catch(e){return{}}}
+function setDone(d){try{localStorage.setItem("darca-groups-done",JSON.stringify(d))}catch(e){}}
+const nextUndone=from=>{const d=getDone();for(let j=1;j<=GROUPS.length;j++){const i=(from+j)%GROUPS.length;if(!(i in d))return i}return (from+1)%GROUPS.length};
 let voices=[];
 function loadVoices(){try{voices=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang))}catch(e){}}
 try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices}catch(e){}
@@ -311,7 +339,7 @@ function speak(w){
     speechSynthesis.speak(u);
   }catch(e){}
 }
-const KIND={g:"השלימו את הפועל",n:"שלילה",q:"שאלת Yes/No",a:"תשובה קצרה",t:"תרגמו לאנגלית"};
+const KIND={g:"השלימו את הפועל",n:"שלילה",n2:"שלילה",q:"שאלת Yes/No",q2:"שאלת Yes/No",a:"תשובה קצרה",t:"תרגמו לאנגלית"};
 const POSN={N:"Noun – שם עצם",V:"Verb – פועל",A:"Adjective – תואר"};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -325,15 +353,17 @@ const homeOf=()=>tab==="voc"?"vmenu":"menu";
 function show(id){["vmenu","menu","game","end"].forEach(s=>$(s).style.display=s===id?"block":"none");window.scrollTo(0,0)}
 function setTab(t){tab=t;$("tabVoc").classList.toggle("on",t==="voc");$("tabGram").classList.toggle("on",t!=="voc");paintBest();show(homeOf())}
 function paintUnits(){
-  $("units").innerHTML=UNITS.map(u=>`<button class="chip${u===unit?" on":""}" type="button" data-u="${u}">${u==="all"?"כל המילים":"עמוד "+u} <small>(${pool(u).length})</small></button>`).join("");
-  const n=pool(unit).length;$("vcount").textContent=Math.min(10,n)+" מילים בסבב · "+n+" במאגר";
-  $("wl").innerHTML=pool(unit).map(([e,h])=>`<div class="e"><button type="button" data-say="${esc(e)}" aria-label="השמעה">🔊</button>${esc(e)}</div><div>${esc(h)}</div>`).join("");
+  const d=getDone(),n=Object.keys(d).length;
+  $("units").innerHTML=GROUPS.map((g,i)=>`<button class="chip${i===unit?" on":""}${i in d?" done":""}" type="button" data-u="${i}">${i in d?"✓ ":""}קבוצה ${i+1} <small>${i in d?d[i]+"%":"("+g.length+")"}</small></button>`).join("");
+  $("vcount").textContent=`הושלמו ${n} מתוך ${GROUPS.length} קבוצות`;
+  $("vgo").textContent=`שחקו בקבוצה ${unit+1}`;
+  $("wl").innerHTML=GROUPS[unit].map(([e,h])=>`<div class="e"><button type="button" data-say="${esc(e)}" aria-label="השמעה">🔊</button>${esc(e)}</div><div>${esc(h)}</div>`).join("");
 }
 const parts=h=>h.split(/[;,]/).map(s=>s.replace(/\(.*?\)/g,"").trim());
 function build(g){
   if(g==="voc"){
-    const p=pool(unit),all=pool("all");
-    return shuffle(p).slice(0,10).map(([en,he])=>{
+    const p=GROUPS[unit],all=WORDS;
+    return shuffle(p).map(([en,he])=>{
       const mine=parts(he);
       const ok=x=>x[1]!==he&&!parts(x[1]).some(s=>mine.includes(s));
       let src=shuffle(p.filter(ok));
@@ -342,11 +372,10 @@ function build(g){
       return {kind:"מה הפירוש בעברית?",q:en,en:true,big:true,say:en,opts,ans:he,why:`${en} = ${he}`,heOpts:true};
     });
   }
-  if(g==="pos")return shuffle(POS).slice(0,10).map(([w,t,he,s])=>({kind:"לאיזה חלק דיבר שייכת המילה?",q:w,en:true,ctx:s,opts:["N","V","A"].map(k=>({v:k,l:k==="N"?"Noun":k==="V"?"Verb":"Adjective"})),ans:t,why:`${w} = ${he} → ${POSN[t]}`,three:true}));
-  const bank=g==="ps"?PS:BE;
-  return shuffle(bank).slice(0,10).map(([q,c,w1,w2,why,k])=>({kind:KIND[k],q,en:k!=="t",opts:shuffle([c,w1,w2]).map(v=>({v,l:v})),ans:c,why,long:k==="t"}));
+  if(g==="pos")return shuffle(POS).slice(0,10).map(([w,t,he,s])=>({kind:"לאיזה חלק דיבר שייכת המילה?",q:w,en:true,ctx:s,opts:["N","V","A"].map(k=>({v:k,l:k==="N"?"Noun":k==="V"?"Verb":"Adjective"})),ans:t,why:`${w} = ${he} → ${POSN[t]}`,three:true,pos:true}));
+  return round(g==="ps"?genPS:genBE,10).map(x=>({kind:KIND[x.k],q:x.q,en:x.k!=="t",opts:x.opts,ans:x.ans,why:x.why,long:x.k==="t",three:x.three}));
 }
-function start(g){st={g,qs:build(g),i:0,pts:0,streak:0,miss:[]};show("game");render()}
+function start(g){st={g,unit,qs:build(g),i:0,pts:0,streak:0,miss:[]};show("game");render()}
 function render(){
   const it=st.qs[st.i];
   $("prog").style.width=(st.i/st.qs.length*100)+"%";
@@ -367,7 +396,7 @@ function answer(btn){
   if(ok){st.pts++;st.streak++;btn.classList.add("pop")}else{btn.classList.add("wrong");st.streak=0;st.miss.push(it)}
   if(it.say)speak(it.say);
   const fb=$("fb");fb.className="fb "+(ok?"ok":"no");
-  const right=it.three?POSN[it.ans]:it.ans;
+  const right=it.pos?POSN[it.ans]:it.ans;
   fb.innerHTML=`<b>${ok?["מעולה! ✔","נכון! ✔","יפה מאוד! ✔"][st.pts%3]:"לא בדיוק ✘"}</b>${ok||it.heOpts?"":'התשובה: <span class="en">'+esc(right)+"</span><br>"}${esc(it.why)}`;
   $("pts").textContent=st.pts+" ⭐";
   const n=$("next");n.textContent=st.i===st.qs.length-1?"לתוצאות ←":"הבא ←";n.style.display="block";
@@ -375,23 +404,28 @@ function answer(btn){
 function finish(){
   const n=st.qs.length,pc=Math.round(st.pts/n*100);
   setBest(st.g,pc);paintBest();
+  if(st.g==="voc"){const d=getDone();d[st.unit]=Math.max(pc,d[st.unit]||0);setDone(d);unit=nextUndone(st.unit);paintUnits()}
+  $("nextG").style.display=st.g==="voc"?"block":"none";$("nextG").textContent=`לקבוצה ${unit+1} ←`;
   $("score").textContent=st.pts+"/"+n;
   $("msg").textContent=pc===100?"מושלם! אתם מוכנים למבחן 🏆":pc>=80?"כל הכבוד! עוד קצת ואתם שם.":pc>=50?"התחלה טובה – כדאי לחזור על הטעויות.":"שווה לעבור על דף הכללים ולנסות שוב.";
   $("miss").style.display=st.miss.length?"block":"none";
-  $("miss").innerHTML=st.miss.length?"<h3>חזרה על הטעויות</h3><ul>"+st.miss.map(m=>`<li><span class="${m.en?"en":""}">${esc(m.q.replace("___","…"))}</span><br><span class="c en">${esc(m.three?POSN[m.ans]:m.ans)}</span> · ${esc(m.why)}</li>`).join("")+"</ul>":"";
+  $("miss").innerHTML=st.miss.length?"<h3>חזרה על הטעויות</h3><ul>"+st.miss.map(m=>`<li><span class="${m.en?"en":""}">${esc(m.q.replace("___","…"))}</span><br><span class="c en">${esc(m.pos?POSN[m.ans]:m.ans)}</span> · ${esc(m.why)}</li>`).join("")+"</ul>":"";
   show("end");
 }
 document.querySelectorAll(".cart").forEach(b=>b.addEventListener("click",()=>start(b.dataset.g)));
 $("opts").addEventListener("click",e=>{const b=e.target.closest(".opt");if(b&&!b.disabled)answer(b)});
 $("next").addEventListener("click",()=>{st.i++;if(st.i>=st.qs.length)finish();else render()});
 $("quit").addEventListener("click",()=>{paintBest();show(homeOf())});
-$("again").addEventListener("click",()=>start(st.g));
+$("again").addEventListener("click",()=>{if(st.g==="voc")unit=st.unit;start(st.g)});
+$("nextG").addEventListener("click",()=>start("voc"));
+let resetArm=null;
+$("reset").addEventListener("click",()=>{const b=$("reset");if(!resetArm){b.textContent="בטוחים? לחצו שוב לאיפוס";b.classList.add("arm");resetArm=setTimeout(()=>{resetArm=null;b.textContent="🔄 להתחיל את כל הקבוצות מחדש";b.classList.remove("arm")},3500);return}clearTimeout(resetArm);resetArm=null;setDone({});unit=0;b.textContent="🔄 להתחיל את כל הקבוצות מחדש";b.classList.remove("arm");paintUnits()});
 $("home").addEventListener("click",()=>show(homeOf()));
 $("tabGram").addEventListener("click",()=>setTab("gram"));
 $("tabVoc").addEventListener("click",()=>setTab("voc"));
 $("vgo").addEventListener("click",()=>start("voc"));
 $("say").addEventListener("click",()=>{const it=st&&st.qs[st.i];if(it&&it.say)speak(it.say)});
-$("units").addEventListener("click",e=>{const b=e.target.closest(".chip");if(b){unit=b.dataset.u;paintUnits()}});
+$("units").addEventListener("click",e=>{const b=e.target.closest(".chip");if(b){unit=+b.dataset.u;paintUnits()}});
 $("wl").addEventListener("click",e=>{const b=e.target.closest("[data-say]");if(b)speak(b.dataset.say)});
 paintUnits();setTab("voc");
 }
